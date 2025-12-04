@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename resource &apos;UserRegister_LoginSyatem&apos; to &apos;UserRegister_LoginSystem&apos;" description="Rename resource &apos;UserRegister_LoginSyatem&apos;" flags="7" id="org.eclipse.ltk.core.refactoring.rename.resource" input="/UserRegister_LoginSyatem" name="UserRegister_LoginSystem" stamp="1764848042730" updateReferences="true"/>
+</session>

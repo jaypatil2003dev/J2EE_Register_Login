@@ -1,0 +1,19 @@
+package com.project.dao;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+public class ConnectionPool {
+	
+	private static HikariDataSource dataSource;
+	
+	static {
+		try {
+			HikariConfig config = new HikariConfig();
+			
+			config.setJdbcUrl("jdbc:postgresql://localhost:5432/mydb");
+		}
+		
+	}
+
+}

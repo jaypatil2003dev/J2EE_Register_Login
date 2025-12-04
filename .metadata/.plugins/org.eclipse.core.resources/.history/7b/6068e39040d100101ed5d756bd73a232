@@ -1,0 +1,84 @@
+package com.project.dao;
+
+import java.sql.*;
+import java.util.*;
+
+public class ConnectionPool {
+
+    private static final int MAX_CONNECTIONS = 5;
+    private static final List<Connection> pool = new ArrayList<>();
+
+    private static final String URL = "jdbc:postgresql://localhost:5432/projectdb";
+    private static final String USER = "postgres";
+    private static final String PASS = "root";
+
+    static {
+        try {
+            Class.forName("org.postgresql.Driver");
+            for (int i = 0; i < MAX_CONNECTIONS; i++) {
+                pool.add(newRealConnection());
+            }
+            System.out.println("Pool initialized with " + pool.size() + " connections.");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static Connection newRealConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+
+    public static synchronized Connection getConnection() throws Exception {
+        if (pool.isEmpty()) {
+            throw new Exception("All connections in use!");
+        }
+
+        Connection real = pool.remove(0);
+        return new PooledConnection(real);
+    }
+
+    // Wrapper that returns connection back to pool on close()
+    private static abstract class PooledConnection implements Connection {
+        private final Connection real;
+
+        PooledConnection(Connection real) {
+            this.real = real;
+        }
+
+        @Override
+        public void close() throws SQLException {
+            synchronized (pool) {
+                if (real.isClosed()) {
+                    pool.add(newRealConnection());
+                } else {
+                    pool.add(real);
+                }
+            }
+        }
+
+        // Forward all other methods to real connection
+        @Override public Statement createStatement() throws SQLException { return real.createStatement(); }
+        @Override public PreparedStatement prepareStatement(String sql) throws SQLException { return real.prepareStatement(sql); }
+        @Override public CallableStatement prepareCall(String sql) throws SQLException { return real.prepareCall(sql); }
+        @Override public String nativeSQL(String sql) throws SQLException { return real.nativeSQL(sql); }
+        @Override public void setAutoCommit(boolean autoCommit) throws SQLException { real.setAutoCommit(autoCommit); }
+        @Override public boolean getAutoCommit() throws SQLException { return real.getAutoCommit(); }
+        @Override public void commit() throws SQLException { real.commit(); }
+        @Override public void rollback() throws SQLException { real.rollback(); }
+        @Override public boolean isClosed() throws SQLException { return real.isClosed(); }
+        @Override public DatabaseMetaData getMetaData() throws SQLException { return real.getMetaData(); }
+        @Override public void setReadOnly(boolean readOnly) throws SQLException { real.setReadOnly(readOnly); }
+        @Override public boolean isReadOnly() throws SQLException { return real.isReadOnly(); }
+        @Override public void setCatalog(String catalog) throws SQLException { real.setCatalog(catalog); }
+        @Override public String getCatalog() throws SQLException { return real.getCatalog(); }
+        @Override public void setTransactionIsolation(int level) throws SQLException { real.setTransactionIsolation(level); }
+        @Override public int getTransactionIsolation() throws SQLException { return real.getTransactionIsolation(); }
+        @Override public SQLWarning getWarnings() throws SQLException { return real.getWarnings(); }
+        @Override public void clearWarnings() throws SQLException { real.clearWarnings(); }
+        @Override public <T> T unwrap(Class<T> iface) throws SQLException { return real.unwrap(iface); }
+        @Override public boolean isWrapperFor(Class<?> iface) throws SQLException { return real.isWrapperFor(iface); }
+
+        // If more methods needed, IntelliJ/Eclipse auto-generate.
+    }
+}

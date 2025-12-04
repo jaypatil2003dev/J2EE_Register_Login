@@ -1,0 +1,34 @@
+package com.project.dao;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+public class ConnectionPool {
+	
+	private static HikariDataSource dataSource;
+	
+	static {
+		try {
+			HikariConfig config = new HikariConfig();
+			
+			config.setJdbcUrl("jdbc:postgresql://localhost:5432/j2ee_pro");
+			config.setUsername("postgres");
+			config.setPassword("root");
+			
+			// pool settings
+			config.setMaximumPoolSize(10);
+			config.setMinimumIdle(2);
+			config.setIdleTimeout(30000);
+			config.setConnectionTimeout(30000);
+			
+			dataSource= new HikariDataSource(config);
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+		}
+	}
+	public static java.sql.Connection getConnection() throws Exception{
+		return dataSource.getConnection();
+	}
+
+}

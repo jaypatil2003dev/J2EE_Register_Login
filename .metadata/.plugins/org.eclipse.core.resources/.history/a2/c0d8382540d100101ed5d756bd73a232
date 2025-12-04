@@ -1,0 +1,78 @@
+package com.project.dao;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ConnectionPool {
+
+    private static final List<Connection> pool = new ArrayList<>();
+    private static final int MAX_CONNECTIONS = 100;
+
+    private static final String URL = "jdbc:postgresql://localhost:5432/projectdb";
+    private static final String USER = "postgres";
+    private static final String PASS = "root";
+
+    static {
+        try {
+            Class.forName("org.postgresql.Driver");
+
+            for (int i = 0; i < MAX_CONNECTIONS; i++) {
+                pool.add(createConnection());
+            }
+
+            System.out.println("Connection Pool Initialized with " + pool.size() + " connections");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Create new DB connection
+    private static Connection createConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+
+    // Borrow a connection
+    public static synchronized Connection getConnection() throws Exception {
+        if (pool.isEmpty()) {
+            throw new Exception("All connections in use!");
+        }
+
+        Connection con = pool.remove(0);
+
+        // If database closed it — create new one
+        if (con.isClosed()) {
+            con = createConnection();
+        }
+
+        return con;
+    }
+
+    // Return connection
+    public static synchronized void returnConnection(Connection con) {
+        try {
+            if (con == null) return;
+
+            // Don't add closed/broken connections — replace them
+            if (con.isClosed()) {
+                if (pool.size() < MAX_CONNECTIONS) {
+                    pool.add(createConnection());
+                }
+                return;
+            }
+
+            // Add back but don't exceed MAX_CONNECTIONS
+            if (pool.size() < MAX_CONNECTIONS) {
+                pool.add(con);
+            } else {
+                // Extra connections shouldn't exist — close them
+                con.close();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}

@@ -1,0 +1,33 @@
+package com.project.dao;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+public class UserDAO {
+	
+	public static boolean registerUser(String name, String email, String password) {
+
+	    String sql = "INSERT INTO users(name,email,password) VALUES (?,?,?)";
+	    Connection con = null;
+
+	    try {
+	        con = ConnectionPool.getConnection();
+	        PreparedStatement ps = con.prepareStatement(sql);
+
+	        ps.setString(1, name);
+	        ps.setString(2, email);
+	        ps.setString(3, password);
+
+	        ps.executeUpdate();
+	        return true;
+
+	    } catch (Exception e) {
+	        System.out.println("Registration Error: " + e);
+	        return false;
+
+	    } finally {
+	        if (con != null) ConnectionPool.returnConnection(con);
+	    }
+	}
+}
